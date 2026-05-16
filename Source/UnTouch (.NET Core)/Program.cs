@@ -78,14 +78,14 @@ namespace UnTouch
                 if (src == null) //get first filename
                 {
                     src = Path.GetFullPath(arg); 
-                    if (!File.Exists(src)) ErrorExit($@"File ""{src}"" not found.");
+                    if (!File.Exists(src) && !Directory.Exists(src)) ErrorExit($@"File ""{src}"" not found.");
                     continue;
                 }
 
                 if (dst == null) //get 2nd filename
                 {
                     dst = Path.GetFullPath(arg);
-                    if (!File.Exists(dst)) ErrorExit($@"File ""{dst}"" not found.");
+                    if (!File.Exists(dst) && !Directory.Exists(src)) ErrorExit($@"File ""{dst}"" not found.");
                     continue;
                 }
             }
@@ -268,6 +268,14 @@ Assign a new date to a file or directory.
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool CloseHandle(IntPtr hFile);
 
+        private static readonly uint FILE_WRITE_ATTRIBUTES = 0x0100;
+        private static readonly uint FILE_READ_ATTRIBUTES = 0x0080;
+        private static readonly uint FILE_SHARE_READ = 0x00000001;
+        private static readonly uint FILE_SHARE_WRITE = 0x00000002;
+        private static readonly uint OPEN_EXISTING = 3;
+        private static readonly uint FILE_ATTRIBUTE_NORMAL = 0x80;
+        private static readonly uint FILE_FLAG_BACKUP_SEMANTICS = 0x02000000;
+
         /// <summary>
         /// Get all 3 datetime fields for a given file in FileTime (64-bit) format.
         /// </summary>
@@ -278,8 +286,9 @@ Assign a new date to a file or directory.
         /// <returns>True if successful</returns>
         public static bool GetFileTime(string filename, out long creationTime, out long lastAccessTime, out long lastWriteTime)
         {
+
             creationTime = lastAccessTime = lastWriteTime = 0;
-            var hFile = CreateFileW(filename, 0x0080, 0x00000003, IntPtr.Zero, 3, 0x80, IntPtr.Zero);
+            var hFile = CreateFileW(filename, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, (Directory.Exists(filename) ? FILE_FLAG_BACKUP_SEMANTICS : 0) | FILE_ATTRIBUTE_NORMAL, IntPtr.Zero);
             if (hFile == INVALID_HANDLE_VALUE) return false;
             bool success = GetFileTime(hFile, out creationTime, out lastAccessTime, out lastWriteTime);
             CloseHandle(hFile);
@@ -297,7 +306,7 @@ Assign a new date to a file or directory.
         public static bool SetFileTime(string filename, long creationTime, long lastAccessTime, long lastWriteTime)
         {
             bool success;
-            var hFile = CreateFileW(filename, 0x0100, 0x00000003, IntPtr.Zero, 3, 0x80, IntPtr.Zero);
+            var hFile = CreateFileW(filename, FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, (Directory.Exists(filename) ? FILE_FLAG_BACKUP_SEMANTICS : 0) | FILE_ATTRIBUTE_NORMAL, IntPtr.Zero);
             if (hFile == INVALID_HANDLE_VALUE) return false;
 
             var fields = (creationTime == 0 ? 0 : 1) | (lastAccessTime == 0 ? 0 : 2) | (lastWriteTime == 0 ? 0 : 4);
