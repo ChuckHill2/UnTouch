@@ -21,6 +21,7 @@ void Parse(int argc, wchar_t* argv[]);
 int ParseTimeFields(int i, int argc, wchar_t* argv[]);
 void ErrorExit(const char* msg);
 BOOL FileExists(wchar_t* file);
+BOOL DirectoryExists(wchar_t* file);
 void DateTimeNow(__out LPFILETIME pft);
 BOOL GetFileDates(wchar_t* file, FILETIME* createTime, FILETIME* lastWriteTime, FILETIME* lastAccessTime);
 BOOL SetFileDates(wchar_t* file, FILETIME* createTime, FILETIME* lastWriteTime, FILETIME* lastAccessTime);
@@ -193,6 +194,18 @@ BOOL FileExists(wchar_t* file)
     return found;
 }
 
+BOOL DirectoryExists(wchar_t* file)
+{
+    DWORD ftyp = GetFileAttributesW(file);
+    if (ftyp == INVALID_FILE_ATTRIBUTES)
+        return false;  //something is wrong with your path!
+
+    if (ftyp & FILE_ATTRIBUTE_DIRECTORY)
+        return true;   // this is a directory!
+
+    return false;    // this is not a directory!
+}
+
 void DateTimeNow(__out LPFILETIME pft)
 {
     SYSTEMTIME st;
@@ -222,7 +235,7 @@ BOOL GetFileDates(wchar_t* file, FILETIME* createTime, FILETIME* lastWriteTime, 
 
 BOOL SetFileDates(wchar_t* file, FILETIME* createTime, FILETIME* lastWriteTime, FILETIME* lastAccessTime)
 {
-    HANDLE hFile = CreateFile(file, FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    HANDLE hFile = CreateFileW(file, FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, (DirectoryExists(file) ? FILE_FLAG_BACKUP_SEMANTICS : 0) | FILE_ATTRIBUTE_NORMAL, NULL);
     if (hFile == INVALID_HANDLE_VALUE) return FALSE;
 
     BOOL ok = SetFileTime(hFile, createTime, lastAccessTime, lastWriteTime);
