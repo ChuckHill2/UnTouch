@@ -12,4 +12,4 @@ using System.Reflection;
 [assembly: AssemblyCopyright("Copyright © 2021 Chuck Hill")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]

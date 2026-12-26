@@ -85,7 +85,7 @@ namespace UnTouch
                 if (dst == null) //get 2nd filename
                 {
                     dst = Path.GetFullPath(arg);
-                    if (!File.Exists(dst) && !Directory.Exists(src)) ErrorExit($@"File ""{dst}"" not found.");
+                    if (!File.Exists(dst) && !Directory.Exists(dst)) ErrorExit($@"File ""{dst}"" not found.");
                     continue;
                 }
             }
